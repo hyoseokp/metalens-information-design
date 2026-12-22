@@ -16,7 +16,7 @@ authors:
     given-names: Yeonsang
     affiliation: "Department of Physics, Chungnam National University"
     email: yeonsang.park@cnu.ac.kr
-version: "1.0.0"
+version: "1.0.7"
 keywords:
   - metalens
   - metasurface
