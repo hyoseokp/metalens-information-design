@@ -24,12 +24,6 @@ published width maps. PSNR, $\Delta E_{00}$ and S-CIELAB are the noise-free
 reconstruction metrics that the manuscript reports for the held-out landscape
 scene.
 
-The archived `image.py` gives slightly different imaging values from the
-manuscript. On the landscape scene it gives a PSNR of 19.29 dB for the hyperbolic
-reference and 20.87 dB for the information design (+1.58 dB), and
-$\Delta E_{00}$ of 12.05 and 9.71 (−19.4 %). Compare only values that come from
-the same code.
-
 Fixed across all three: Si₃N₄ pillars, 1000 nm tall, 290 nm pitch, 208 µm
 aperture, NA 0.3, *f* = 346.7 µm, widths 0.10–0.24 µm, a 720 × 720 lattice
 of 518,400 sites. **The only variable is the width map.**
@@ -63,8 +57,7 @@ flattens the focus across the band.
 **Seven further held-out natural scenes (Kodak test images).** The information
 design lowers the colour error on every scene (mean ΔE₀₀ 11.52 → 9.53) and raises
 PSNR on five of the seven (mean +0.30 dB). Per-scene values are in Supplementary
-Table S5 of the manuscript. With the archived `image.py` the means are
-ΔE₀₀ 11.32 → 9.50 and +0.69 dB, as stated in Supplementary Note 9.5.
+Table S5 of the manuscript.
 
 ## Quickstart
 
@@ -125,6 +118,13 @@ Outputs land under `out/imaging/`: the PSF bank and colour calibration of each
 design (scene independent, reused), and per scene the raw frame, the
 reconstruction as `.npz` and sRGB `.png`, and `metrics.json`. Each stage is
 cached, so metrics and previews can be recomputed without re-simulating.
+
+`image.py` gives slightly different values from the manuscript tables, so compare
+only values that come from the same code. On the landscape scene it gives a PSNR
+of 19.29 dB for the hyperbolic reference and 20.87 dB for the information design
+(+1.58 dB), and $\Delta E_{00}$ of 12.05 and 9.71 (−19.4 %). Over the seven Kodak
+scenes the means are ΔE₀₀ 11.32 → 9.50 and +0.69 dB, as stated in Supplementary
+Note 9.5.
 
 The scene render needs CUDA: about 20 min per design for the D4-symmetric
 hyperbolic map (eight-fold reuse) and 35 min for the mirror-symmetric
