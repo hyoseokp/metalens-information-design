@@ -14,15 +14,21 @@ reported numbers.
 |  | hyperbolic reference | information design | MTF-volume control |
 |---|---|---|---|
 | target information $I_{\mathrm{tar}}$ (bit/raw px) | 0.5059 | **0.5860** (+15.8 %) | 0.4180 (−17.4 %) |
-| PSNR (dB) | 19.29 | **20.87** (+1.58 dB) | 17.61 |
-| $\Delta E_{00}$ | 12.05 | **9.71** (−19.4 %) | 15.69 |
-| S-CIELAB | 21.36 | **16.27** (−23.8 %) | — |
+| PSNR (dB) | 19.30 | **20.58** (+1.28 dB) | 17.60 |
+| $\Delta E_{00}$ | 12.05 | **9.87** (−18.1 %) | 15.71 |
+| S-CIELAB | 21.35 | **16.31** (−23.6 %) | 23.52 |
 | collected charge (model-e⁻/raw px) | 724.0 | 624.4 (−13.8 %) | 274.8 |
 
 `reproduce.py` recomputes the target information $I_{\mathrm{tar}}$ row from the
-published width maps. PSNR, $\Delta E_{00}$ and S-CIELAB are the high-signal-to-noise
-reconstruction metrics on the held-out landscape scene, rendered with `image.py`
-(the manuscript does not report an S-CIELAB value for the MTF-volume control).
+published width maps. PSNR, $\Delta E_{00}$ and S-CIELAB are the noise-free
+reconstruction metrics that the manuscript reports for the held-out landscape
+scene.
+
+The archived `image.py` gives slightly different imaging values from the
+manuscript. On the landscape scene it gives a PSNR of 19.29 dB for the hyperbolic
+reference and 20.87 dB for the information design (+1.58 dB), and
+$\Delta E_{00}$ of 12.05 and 9.71 (−19.4 %). Compare only values that come from
+the same code.
 
 Fixed across all three: Si₃N₄ pillars, 1000 nm tall, 290 nm pitch, 208 µm
 aperture, NA 0.3, *f* = 346.7 µm, widths 0.10–0.24 µm, a 720 × 720 lattice
@@ -46,7 +52,7 @@ initialize the search.
 landscape for SiN, SiO₂ and TiO₂ (rows) under the hyperbolic reference and the
 information design (columns), each formed by direct full-scene propagation and
 reconstructed under its own analytic colour calibration. PSNR rises from 19.3 to
-20.9 dB (SiN), 19.9 to 21.2 dB (SiO₂) and 18.5 to 20.3 dB (TiO₂). The lower
+20.6 dB (SiN), 19.9 to 21.2 dB (SiO₂) and 18.5 to 20.3 dB (TiO₂). The lower
 panel shows the per-wavelength on-axis PSF for SiN: the reference concentrates
 its focus near 600 nm and blurs the blue channel, and the information design
 flattens the focus across the band.
@@ -54,10 +60,11 @@ flattens the focus across the band.
 ![Kodak scenes 1](docs/figures/kodak_scenes_1.png)
 ![Kodak scenes 2](docs/figures/kodak_scenes_2.png)
 
-**Seven further held-out natural scenes (Kodak test images).** Rendered through
-the identical pipeline, the information design lowers the colour error on every
-scene (mean ΔE₀₀ 11.32 → 9.50) and raises PSNR on all seven (mean
-+0.69 dB). Per-scene values are in Section S8.8 of the manuscript's Supplement 1.
+**Seven further held-out natural scenes (Kodak test images).** The information
+design lowers the colour error on every scene (mean ΔE₀₀ 11.52 → 9.53) and raises
+PSNR on five of the seven (mean +0.30 dB). Per-scene values are in Supplementary
+Table S5 of the manuscript. With the archived `image.py` the means are
+ΔE₀₀ 11.32 → 9.50 and +0.69 dB, as stated in Supplementary Note 9.5.
 
 ## Quickstart
 
