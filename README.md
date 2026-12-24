@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22100294.svg)](https://doi.org/10.5281/zenodo.22100294)
 
-Code for *Information-Optimized Design of Color Metalenses without a Prescribed Phase*.
+Code for *Designing color metalenses for the color information recorded by an image sensor*.
 
 A rigorous full-Jones forward model for a single-layer metalens in front of an
 RGGB colour filter array, the target-information objective that the design
@@ -225,6 +225,5 @@ See `CITATION.cff` for the software citation.
 
 ## Licence
 
-All rights reserved. This code accompanies the manuscript for review and
-reproduction; contact the authors for other use. The bundled data files keep
-their own terms.
+The code is released under the [MIT License](LICENSE). The bundled third-party
+data files keep their own terms; see Data provenance.
