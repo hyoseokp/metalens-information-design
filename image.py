@@ -13,14 +13,24 @@ demosaicked, deconvolved by a spatially varying Wiener filter built from an
 3x3 matrix. PSNR, CIEDE2000 and S-CIELAB are reported against the represented
 scene. This is the manuscript imaging pipeline.
 
+The manuscript imaging tables combine two generations of width maps, and the
+defaults follow them. --calibration selects the map whose on-axis sensor
+response sets the 3x3 colour matrix: "manuscript" (default) takes the earlier
+reference and information maps in designs/earlier, "lens" takes the map that is
+imaged. --raw-maps selects the maps that form the raw frame: "published"
+(default, landscape scene) or "earlier" (Kodak table). The PSF bank of the
+Wiener filter always comes from the published map. For values that belong to
+one lens throughout, use --calibration lens. See README, "Imaging a scene".
+
 Stages and their caches under --out:
 
     psf_bank/<design>.npz         8x8 exact PSF bank (scene independent)
-    calibration/<design>.npz      sensor spectral DC and colour matrix
-    scenes/<scene>/raw_<design>.npz     truth, rgb_e, raw
+    calibration/<design>.npz      sensor spectral DC and colour matrix ("lens")
+    calibration/<design>_earlier.npz    the same from the earlier map
+    scenes/<scene>/raw_<design>.npz     truth, rgb_e, raw (_earlier: earlier map)
     scenes/<scene>/recon_<design>.npz   reconstruction (linear RGB)
     scenes/<scene>/*.png                truth, raw and reconstruction previews
-    scenes/<scene>/metrics.json
+    scenes/<scene>/metrics.json         with the calibration and raw maps used
 
 A stage whose cache exists is skipped, so metrics and previews can be redone
 without re-simulating. The scene render needs CUDA: one design takes about
@@ -57,6 +67,12 @@ DESIGNS = {
     "information": ("information design", HERE / "designs/information_design.pt"),
     "mtf": ("MTF-volume control", HERE / "designs/mtf_volume_control.pt"),
 }
+# Earlier maps behind part of the manuscript imaging tables (designs/README.md).
+# The MTF-volume control has one map only.
+EARLIER = {
+    "reference": HERE / "designs/earlier/hyperbolic_reference.pt",
+    "information": HERE / "designs/earlier/information_design.pt",
+}
 NODES = 8
 WIENER_REG = I.WIENER_REG
 CENTRE_ROI = 64
@@ -68,8 +84,8 @@ def resolve_device(req: str) -> torch.device:
     return torch.device(req)
 
 
-def load_widths(key: str, device: torch.device) -> torch.Tensor:
-    path = DESIGNS[key][1]
+def load_widths(key: str, device: torch.device, earlier: bool = False) -> torch.Tensor:
+    path = EARLIER.get(key, DESIGNS[key][1]) if earlier else DESIGNS[key][1]
     state = torch.load(path, map_location="cpu", weights_only=False)
     widths = state["width_um"] if "width_um" in state else state["width_full"]
     return widths.to(device, torch.float32).clamp(S.WIDTH_MIN_UM, S.WIDTH_MAX_UM)
@@ -89,10 +105,13 @@ def raw_preview(raw: np.ndarray) -> np.ndarray:
 
 
 class Stages:
-    def __init__(self, out: Path, device: torch.device, allow_cpu_render: bool):
+    def __init__(self, out: Path, device: torch.device, allow_cpu_render: bool,
+                 earlier_calibration: bool = False, earlier_raw: bool = False):
         self.out = out
         self.device = device
         self.allow_cpu_render = allow_cpu_render
+        self.earlier_calibration = earlier_calibration
+        self.earlier_raw = earlier_raw
         self._engine = None
         self._protocol = None
 
@@ -120,13 +139,14 @@ class Stages:
         return arrays
 
     def calibration(self, key: str, bank: dict) -> np.ndarray:
-        path = self.out / "calibration" / f"{key}.npz"
+        earlier = self.earlier_calibration and key in EARLIER
+        path = self.out / "calibration" / f"{key}{'_earlier' if earlier else ''}.npz"
         if path.is_file():
             return np.load(path, allow_pickle=False)["colour_matrix"]
         engine, protocol = self.engine()
         t = time.time()
         sensor_dc, _, _ = C.exact_reference_sensor_spectral_dc(
-            engine, load_widths(key, self.device),
+            engine, load_widths(key, self.device, earlier),
             electron_calibration=S.ELECTRON_CALIBRATION)
         cache = I.psf_cache_from_bank(bank, NODES)
         matrix = C.colour_matrix(
@@ -141,7 +161,8 @@ class Stages:
         return matrix
 
     def raw(self, key: str, scene_dir: Path, scene_path: Path) -> dict:
-        path = scene_dir / f"raw_{key}.npz"
+        earlier = self.earlier_raw and key in EARLIER
+        path = scene_dir / f"raw_{key}{'_earlier' if earlier else ''}.npz"
         if path.is_file():
             return dict(np.load(path, allow_pickle=False))
         if self.device.type != "cuda" and not self.allow_cpu_render:
@@ -150,7 +171,7 @@ class Stages:
                 "design). Pass --allow-cpu-render to run it anyway.")
         engine, protocol = self.engine()
         scene = load_scene_linear_rgb(scene_path, self.device)
-        result = render_scene(engine, protocol, load_widths(key, self.device), scene,
+        result = render_scene(engine, protocol, load_widths(key, self.device, earlier), scene,
                               electron_calibration=S.ELECTRON_CALIBRATION, progress=True)
         arrays = {k: result[k] for k in ("truth", "rgb_e", "raw")}
         np.savez_compressed(path, **arrays, symmetry=result["symmetry"],
@@ -179,8 +200,21 @@ def main() -> int:
     ap.add_argument("--electron-calibration", type=float, default=None,
                     help="frozen model-electron calibration scalar for --lut platforms "
                          "(default: the published SiN 1000 nm value)")
+    ap.add_argument("--calibration", choices=("manuscript", "lens"), default=None,
+                    help="map behind the colour matrix: the earlier maps used for the "
+                         "manuscript tables (default for the published designs) or the "
+                         "imaged map itself (default and only choice with --design, --lut "
+                         "or --electron-calibration)")
+    ap.add_argument("--raw-maps", choices=("published", "earlier"), default="published",
+                    help="maps that form the raw frame; 'earlier' gives the manuscript's "
+                         "Kodak table")
     args = ap.parse_args()
 
+    custom = bool(args.design or args.lut is not None or args.electron_calibration is not None)
+    calibration = args.calibration or ("lens" if custom else "manuscript")
+    if custom and (calibration == "manuscript" or args.raw_maps == "earlier"):
+        raise SystemExit("--calibration manuscript and --raw-maps earlier apply only to "
+                         "the published designs")
     device = resolve_device(args.device)
     if args.lut is not None:
         S.LUT_PATH = Path(args.lut).resolve()
@@ -199,12 +233,15 @@ def main() -> int:
     unknown = [k for k in keys if k not in DESIGNS]
     if unknown:
         raise SystemExit(f"unknown design keys {unknown}; available: {list(DESIGNS)}")
-    stages = Stages(out, device, args.allow_cpu_render)
+    stages = Stages(out, device, args.allow_cpu_render,
+                    earlier_calibration=calibration == "manuscript",
+                    earlier_raw=args.raw_maps == "earlier")
 
     print("=" * 68)
     print("metalens-information-design  |  image.py  (exact full-scene imaging)")
     print("=" * 68)
     print(f"scene {scene_path}\ndevice {device.type}  out {out}")
+    print(f"calibration {calibration}  raw maps {args.raw_maps}")
     print("-" * 68)
 
     metrics_path = scene_dir / "metrics.json"
@@ -229,6 +266,8 @@ def main() -> int:
             "delta_e00": M.delta_e00_mean(t, r),
             "scielab_delta_e": M.scielab_delta_e_mean(t, r),
             "mean_raw_electrons_per_pixel": float(raw["raw"].mean()),
+            "colour_calibration": calibration,
+            "raw_maps": args.raw_maps,
             "wiener_reg": WIENER_REG,
             "nodes": NODES,
         }

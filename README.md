@@ -119,12 +119,44 @@ design (scene independent, reused), and per scene the raw frame, the
 reconstruction as `.npz` and sRGB `.png`, and `metrics.json`. Each stage is
 cached, so metrics and previews can be recomputed without re-simulating.
 
-`image.py` gives slightly different values from the manuscript tables, so compare
-only values that come from the same code. On the landscape scene it gives a PSNR
-of 19.29 dB for the hyperbolic reference and 20.87 dB for the information design
-(+1.58 dB), and $\Delta E_{00}$ of 12.05 and 9.71 (−19.4 %). Over the seven Kodak
-scenes the means are ΔE₀₀ 11.32 → 9.50 and +0.69 dB, as stated in Supplementary
-Note 9.5.
+### Which maps the manuscript values use
+
+The manuscript imaging tables combine two generations of width maps. The final
+maps are in `designs/`. An earlier reference and an earlier information design
+are in `designs/earlier/`; the earlier information map differs from the final one
+by 40.8 nm rms.
+
+| manuscript values | raw frame | PSF bank of the Wiener filter | colour matrix |
+|---|---|---|---|
+| landscape scene | final maps | final maps | earlier maps |
+| Kodak scenes (Table S5) | earlier maps | final maps | earlier maps |
+
+The MTF-volume control has one map, used throughout. The target information and
+the collected charge use the final maps only.
+
+`image.py` follows this table, so it gives the manuscript values:
+
+```
+python image.py --scene landscape.png                                  # landscape pipeline (default)
+python image.py --scene data/scenes/kodim01.png --raw-maps earlier \
+       --designs reference,information                                 # Kodak pipeline (Table S5)
+python image.py --scene data/scenes/kodim01.png --calibration lens     # final maps throughout
+```
+
+The colour matrix of the earlier information map is not matched to the final
+lens: its on-axis sensor response is up to 6.5 % higher. Use `--calibration lens`
+to evaluate one lens consistently. The results are:
+
+| information design vs reference | manuscript (default) | `--calibration lens` |
+|---|---|---|
+| landscape PSNR | 19.30 → 20.58 dB (+1.28 dB) | 19.29 → 20.87 dB (+1.58 dB) |
+| landscape $\Delta E_{00}$ | 12.05 → 9.87 (−18.1 %) | 12.05 → 9.71 (−19.4 %) |
+| Kodak mean PSNR, 7 scenes | 21.31 → 21.61 dB (+0.30 dB) | 21.39 → 22.08 dB (+0.69 dB) |
+| Kodak mean $\Delta E_{00}$ | 11.52 → 9.53 (−17.2 %) | 11.32 → 9.50 (−16.1 %) |
+
+The Kodak column on the left needs `--raw-maps earlier`. The right column was
+computed with the information map before its last five refinement steps, which
+differs from the final map by at most 0.5 nm.
 
 The scene render needs CUDA: about 20 min per design for the D4-symmetric
 hyperbolic map (eight-fold reuse) and 35 min for the mirror-symmetric
@@ -167,7 +199,7 @@ hardware requirements.
 | the optimization driver | `optimize.py` |
 | exact full-scene rendering, the field PSF bank, Wiener reconstruction, colour calibration and metrics | `scene_render.py`, `fov_psf.py`, `psf_cache.py`, `imaging.py`, `colour_calibration.py`, `imaging_metrics.py` |
 | the imaging driver | `image.py` |
-| the three published designs | `designs/` |
+| the three published designs, and the earlier maps behind part of the imaging tables | `designs/`, `designs/earlier/` |
 | the full-Jones LUT and scene prior | `data/fulljones/` |
 
 ## The physics chain
