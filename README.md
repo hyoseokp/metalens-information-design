@@ -134,7 +134,8 @@ by 40.8 nm rms.
 The MTF-volume control has one map, used throughout. The target information and
 the collected charge use the final maps only.
 
-`image.py` follows this table, so it gives the manuscript values:
+`image.py` follows this table. Run on the raw frames stored for the manuscript,
+it returns the manuscript values to the printed digits:
 
 ```
 python image.py --scene landscape.png                                  # landscape pipeline (default)
